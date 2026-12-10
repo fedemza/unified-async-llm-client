@@ -1,0 +1,4 @@
+openai==3.66.0
+anthropic==2.19.0
+pydantic==2.14.4
+python-dotenv==1.2.4
