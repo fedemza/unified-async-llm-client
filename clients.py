@@ -11,12 +11,13 @@ import os
 from abc import ABC, abstractmethod
 from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
 from contextlib import aclosing
-from typing import Literal, TypeVar
+from typing import Literal, TypeVar, cast
 
 import anthropic
 import openai
 from anthropic import AsyncAnthropic
 from openai import AsyncOpenAI
+from pydantic import ValidationError
 
 from schemas import ChatMessage, ModelParams, ModelResponse, Usage
 
@@ -334,13 +335,24 @@ class AsyncLLMManager:
             raise LLMConfigError(
                 f"LLM_PROVIDER must be 'openai' or 'anthropic', got '{selected}'"
             )
-        self.provider: Provider = selected  # type: ignore[assignment]
+        self.provider = cast(Provider, selected)
 
         if params is None:
-            params = ModelParams(
-                temperature=float(os.getenv("LLM_TEMPERATURE", "0.7")),
-                max_tokens=int(os.getenv("LLM_MAX_TOKENS", "1024")),
-            )
+            try:
+                params = ModelParams(
+                    temperature=float(os.getenv("LLM_TEMPERATURE", "0.7")),
+                    max_tokens=int(os.getenv("LLM_MAX_TOKENS", "1024")),
+                )
+            except ValueError as exc:
+                detail = (
+                    exc.errors()[0]["msg"]
+                    if isinstance(exc, ValidationError)
+                    else str(exc)
+                )
+                raise LLMConfigError(
+                    "Invalid LLM_TEMPERATURE (0-2) or LLM_MAX_TOKENS (>=1): "
+                    f"{detail}"
+                ) from exc
 
         model = model or os.getenv("LLM_MODEL") or DEFAULT_MODELS[self.provider]
         key_env = API_KEY_ENV[self.provider]

@@ -75,7 +75,7 @@ El script hace dos llamadas con la pregunta **"¿Qué es la entropía?"**:
 1. `generate()`: espera la respuesta completa e imprime el contenido y el uso de tokens.
 2. `stream()`: imprime los tokens a medida que llegan e informa el tiempo hasta el primer token.
 
-Si falta la API key, el script muestra un error de configuración y sale con código 1. Si la API falla, el error se informa sin traceback (ver sección siguiente).
+Si falta la API key, el script muestra un error de configuración y sale con código 1. Si `LLM_TEMPERATURE` o `LLM_MAX_TOKENS` tienen un valor inválido, también muestra un error de configuración. Si la API falla, el error se informa sin traceback (ver sección siguiente).
 
 ## Uso programático
 
@@ -123,6 +123,7 @@ Los reintentos propios se hacen con `max_retries=0` en los SDKs para no duplicar
 ## Decisiones de diseño
 
 - **Una sola interfaz**: `BaseLLMClient.generate()` y `stream()` son el contrato; cada proveedor solo implementa la traducción a su SDK.
+- **Template method**: `generate()` y `stream()` viven en la base y envuelven `_generate()`/`_stream()` de cada proveedor, así los reintentos y el manejo de errores se escriben una sola vez.
 - **`generate()` no lanza errores de proveedor**: devuelve un `ModelResponse` estructurado con `error`, lo que simplifica el consumo desde un loop principal.
 - **Streaming con errores tipados**: un generador asíncrono no puede "devolver" un `ModelResponse` sin romper la semántica de tokens, por eso `stream()` lanza `LLMError`.
 - **Anthropic y mensajes de sistema**: el SDK de Anthropic recibe los mensajes `system` como parámetro aparte; `AnthropicClient` los extrae y une.
