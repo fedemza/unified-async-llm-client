@@ -56,6 +56,24 @@ def test_manager_rejects_unknown_provider() -> None:
         AsyncLLMManager(provider="gemini")
 
 
+def test_anthropic_maps_system_message_and_temperature() -> None:
+    client = AnthropicClient(
+        api_key="test-key",
+        model="claude-test",
+        params=ModelParams(temperature=1.7),
+    )
+    request = client._request(
+        [
+            ChatMessage(role="system", content="Sé breve."),
+            ChatMessage(role="user", content="Hola"),
+        ]
+    )
+
+    assert request["system"] == "Sé breve."
+    assert request["messages"] == [{"role": "user", "content": "Hola"}]
+    assert request["temperature"] == 1.0
+
+
 def test_manager_requires_api_key(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     with pytest.raises(LLMConfigError, match="OPENAI_API_KEY"):
