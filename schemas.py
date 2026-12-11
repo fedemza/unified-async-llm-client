@@ -15,7 +15,7 @@ class ChatMessage(BaseModel):
     content: str = Field(min_length=1)
 
 
-class ModelParams(BaseModel):
+class ModelConfig(BaseModel):
     """Generation parameters validated before they reach a provider."""
 
     temperature: float = Field(default=0.7, ge=0.0, le=2.0)

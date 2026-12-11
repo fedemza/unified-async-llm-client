@@ -13,13 +13,14 @@ from clients import (
     LLMError,
     OpenAIClient,
 )
-from schemas import ChatMessage, ModelParams
+from schemas import ChatMessage, ModelConfig
 
 MESSAGES = [ChatMessage(role="user", content="Hola")]
 
 
 @pytest.fixture(autouse=True)
 def clean_llm_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(clients, "load_dotenv", lambda: False)
     monkeypatch.setenv("LLM_TEMPERATURE", "0.7")
     monkeypatch.setenv("LLM_MAX_TOKENS", "1024")
     monkeypatch.delenv("LLM_MODEL", raising=False)
@@ -27,10 +28,10 @@ def clean_llm_env(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_temperature_range() -> None:
-    assert ModelParams(temperature=0.0).temperature == 0.0
-    assert ModelParams(temperature=2.0).temperature == 2.0
+    assert ModelConfig(temperature=0.0).temperature == 0.0
+    assert ModelConfig(temperature=2.0).temperature == 2.0
     with pytest.raises(ValidationError):
-        ModelParams(temperature=2.1)
+        ModelConfig(temperature=2.1)
 
 
 def test_chat_message_rejects_unknown_role() -> None:
@@ -60,7 +61,7 @@ def test_anthropic_maps_system_message_and_temperature() -> None:
     client = AnthropicClient(
         api_key="test-key",
         model="claude-test",
-        params=ModelParams(temperature=1.7),
+        params=ModelConfig(temperature=1.7),
     )
     request = client._request(
         [

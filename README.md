@@ -14,7 +14,7 @@ Cliente asíncrono unificado para **OpenAI** y **Anthropic**, escrito en Python 
 
 ```
 .
-├── schemas.py          # ChatMessage, ModelParams, Usage, ModelResponse
+├── schemas.py          # ChatMessage, ModelConfig, Usage, ModelResponse
 ├── clients.py          # BaseLLMClient, OpenAIClient, AnthropicClient, AsyncLLMManager
 ├── main.py             # Script de validación (generate + stream)
 ├── tests/test_clients.py
@@ -134,7 +134,7 @@ Los reintentos propios se hacen con `max_retries=0` en los SDKs para no duplicar
 
 ```bash
 pip install -r requirements-dev.txt
-pytest -q
+python -m pytest -q
 ```
 
 Los tests cubren validación de schemas, selección de proveedor, configuración faltante, error estructurado y la política de reintentos.

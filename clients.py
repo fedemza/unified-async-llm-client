@@ -16,10 +16,11 @@ from typing import Literal, TypeVar, cast
 import anthropic
 import openai
 from anthropic import AsyncAnthropic
+from dotenv import load_dotenv
 from openai import AsyncOpenAI
 from pydantic import ValidationError
 
-from schemas import ChatMessage, ModelParams, ModelResponse, Usage
+from schemas import ChatMessage, ModelConfig, ModelResponse, Usage
 
 Provider = Literal["openai", "anthropic"]
 
@@ -170,10 +171,10 @@ class BaseLLMClient(ABC):
     provider: Provider
 
     def __init__(
-        self, model: str, params: ModelParams | None = None
+        self, model: str, params: ModelConfig | None = None
     ) -> None:
         self.model = model
-        self.params = params or ModelParams()
+        self.params = params or ModelConfig()
 
     @abstractmethod
     async def _generate(self, messages: list[ChatMessage]) -> ModelResponse:
@@ -216,7 +217,7 @@ class OpenAIClient(BaseLLMClient):
 
     def __init__(
         self, api_key: str, model: str = DEFAULT_MODELS["openai"],
-        params: ModelParams | None = None,
+        params: ModelConfig | None = None,
     ) -> None:
         super().__init__(model, params)
         # Retries are handled here, so the SDK must not retry on its own.
@@ -268,7 +269,7 @@ class AnthropicClient(BaseLLMClient):
 
     def __init__(
         self, api_key: str, model: str = DEFAULT_MODELS["anthropic"],
-        params: ModelParams | None = None,
+        params: ModelConfig | None = None,
     ) -> None:
         super().__init__(model, params)
         self._client = AsyncAnthropic(
@@ -288,7 +289,7 @@ class AnthropicClient(BaseLLMClient):
             "model": self.model,
             "messages": conversation,
             "max_tokens": self.params.max_tokens,
-            # Anthropic supports temperature 0-1, while ModelParams allows 0-2.
+            # Anthropic supports temperature 0-1, while ModelConfig allows 0-2.
             "temperature": min(self.params.temperature, 1.0),
         }
         if system:
@@ -328,8 +329,9 @@ class AsyncLLMManager:
         self,
         provider: str | None = None,
         model: str | None = None,
-        params: ModelParams | None = None,
+        params: ModelConfig | None = None,
     ) -> None:
+        load_dotenv()
         selected = (provider or os.getenv("LLM_PROVIDER", "openai")).strip().lower()
         if selected not in DEFAULT_MODELS:
             raise LLMConfigError(
@@ -339,7 +341,7 @@ class AsyncLLMManager:
 
         if params is None:
             try:
-                params = ModelParams(
+                params = ModelConfig(
                     temperature=float(os.getenv("LLM_TEMPERATURE", "0.7")),
                     max_tokens=int(os.getenv("LLM_MAX_TOKENS", "1024")),
                 )
